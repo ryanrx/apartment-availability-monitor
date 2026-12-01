@@ -1,0 +1,30 @@
+name: AI Issue to PR
+on:
+  issue_comment:
+    types: [created]
+
+jobs:
+  fix-repo:
+    if: contains(github.event.comment.body, '@gemini-cli')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GH_WORKFLOW_PAT }}
+
+      - name: Run Gemini CLI
+        uses: google-github-actions/run-gemini-cli@main
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GH_TOKEN: ${{ secrets.GH_WORKFLOW_PAT }}
+        with:
+          prompt: |
+            You are an autonomous software engineer working in the repository ${{ github.repository }}.
+            Read GitHub issue #${{ github.event.issue.number }} (title, body, and all comments), especially the trigger comment: "${{ github.event.comment.body }}".
+            Investigate the codebase and implement the fix or changes requested in the issue (do not modify .github/workflows/ai-fix-pr.yml unless explicitly asked).
+            Create a new descriptive git branch from main, commit your changes clearly, push the branch, and run `gh pr create --fill` to open a pull request that closes #${{ github.event.issue.number }}.
